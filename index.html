@@ -497,6 +497,9 @@ function vCal(){
   <div class="card"><h3>Heaviest set per workout</h3>${names.length?`<select onchange="pick=this.value;vCal()" aria-label="Exercise">${names.map(n=>`<option ${n===pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(ep,'kg')}`:'<p class="mute">Finish a workout to start tracking.</p>'}</div>`;
 }
 draw();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
 </script>
 </body>
 </html>
