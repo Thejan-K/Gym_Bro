@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Iron Log</title>
+<title>Gym Bro</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A0A0B">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght=600;700&display=swap">
 <style>
 :root{
   --bg:#0A0A0B;
@@ -496,10 +496,17 @@ function vCal(){
   <h2>Progress</h2><div class="card"><h3>Body weight</h3>${chart(bwp,'kg')}</div>
   <div class="card"><h3>Heaviest set per workout</h3>${names.length?`<select onchange="pick=this.value;vCal()" aria-label="Exercise">${names.map(n=>`<option ${n===pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(ep,'kg')}`:'<p class="mute">Finish a workout to start tracking.</p>'}</div>`;
 }
-draw();
+
+/* Service Worker Registration for PWA */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    console.log('SW Registered', reg);
+  }).catch(err => {
+    console.error('SW Failed', err);
+  });
 }
+
+draw();
 </script>
 </body>
 </html>
