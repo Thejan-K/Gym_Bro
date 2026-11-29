@@ -6,7 +6,7 @@
 <title>Gym Bro</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A0A0B">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght=600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{
   --bg:#0A0A0B;
@@ -286,7 +286,7 @@ const YT={
 
 const imgSlug=n=>'images/'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
 
-let S={plan:[],log:{},custom:[],rest:60,lists:[],name:''};
+let S={plan:[],log:{},custom:[],rest:60,lists:[],name:'',active:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('ironlog')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('ironlog',JSON.stringify(S))}catch(e){}};
 if(!S.seeded){S.seeded=1;[['Day 1: Chest & Triceps',[['Dumbbell Pullover',3,12],['Barbell Bench Press',4,10],['Dumbbell Fly',3,10],['Machine Incline Press',3,12],['Bench Dips',3,8],['Dumbbell Overhead Triceps Extension',3,10],['Triceps Pushdown',3,12]]],['Day 2: Legs & Shoulders',[['Back Squat',4,10],['Leg Press',3,12],['Leg Extension',3,12],['Leg Curl',4,8],['Machine Shoulder Press',4,10],['Dumbbell Side Lateral Raise',3,10],['Face Pull',3,12]]],['Day 3: Back & Biceps',[['Straight-Arm Pulldown',3,12],['Wide-Grip Lat Pulldown',4,10],['Chin-Up',4,6],['Seated Cable Row',3,12],['Barbell Curl',4,10],['Preacher Curl',3,10],['Cable Curl',3,12]]]].forEach(([name,a])=>{if(!S.lists.some(l=>l.name===name))S.lists.push({name,items:a.map(([n,s,r])=>({n,s,r}))})});save()}
@@ -301,8 +301,10 @@ const pri=x=>x.m.split(',').map(s=>cap(s.trim()));
 const mus=x=>{const p=pri(x).map(s=>`<span class="chip" style="border-color:${mc(s)};background:color-mix(in srgb,${mc(s)} 22%,transparent);color:var(--ink)">${esc(s)}</span>`).join(''),sc=(SEC[x.n]||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join('');return `<div style="margin-top:8px"><span class="mute">Main muscles: </span>${p}</div>`+(sc?`<div><span class="mute">Also works: </span>${sc}</div>`:'')};
 const mline=n=>{const x=find(n);return x?`<p class="mute" style="margin:2px 0 0">Works: ${esc([...pri(x),...(SEC[x.n]||[])].join(', '))}</p>`:''};
 const find=n=>all().find(x=>x.n===n);
-let v='search',W=null,cur=[],cm=new Date(),sel=key(new Date()),pick='',q='';
+let W=S.active||null;
+let v=W?'work':'search',cur=[],cm=new Date(),sel=key(new Date()),pick='',q='';
 cm.setDate(1);
+const syncW=()=>{S.active=W;save()};
 
 /* Toggle In-App YouTube Miniplayer */
 function toggleYT(btn,vid,name){
@@ -338,7 +340,7 @@ function nav(){
     ['search','Search'],
     ['plan','New list'+(S.plan.length?' ('+S.plan.length+')':'')],
     ['lists','Saved'+(S.lists.length?' ('+S.lists.length+')':'')],
-    ['work','Workout'],
+    ['work','Workout'+(W?' •':'')],
     ['cal','Calendar']
   ];
   $('nav').innerHTML=t.map(a=>`<button class="${v===a[0]?'on':''}" onclick="go('${a[0]}')">${a[1]}</button>`).join('');
@@ -402,12 +404,13 @@ function saveList(){
 /* ---------- Saved Lists Tab ---------- */
 function vLists(){
   $('app').innerHTML=`<h1>Saved lists</h1>`+(S.lists.length?
-    S.lists.map((l,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="mute">${l.items.length} exercise${l.items.length===1?'':'s'}</span></div><p class="mute" style="margin:6px 0 12px;line-height:1.55">${l.items.map((p,idx)=>`<b>${idx+1}.</b> ${esc(p.n)} (${p.r}×${p.s})`).join('<br>')}</p><div class="row" style="flex-wrap:wrap"><button onclick="startSaved(${i})">Start workout</button><button class="ghost" onclick="${S.plan.length?`sure(this,()=>editSaved(${i}))`:`editSaved(${i})`}">Edit in New list</button><button class="ghost x" onclick="sure(this,()=>delList(${i}))">Delete</button></div></div>`).join('')
+    S.lists.map((l,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="mute">${l.items.length} exercise${l.items.length===1?'':'s'}</span></div><p class="mute" style="margin:6px 0 12px;line-height:1.55">${l.items.map((p,idx)=>`<b>${idx+1}.</b> ${esc(p.n)} (${p.r}×${p.s})`).join('<br>')}</p><div class="row" style="flex-wrap:wrap"><button onclick="${W?`sure(this,()=>startSaved(${i}))`:`startSaved(${i})`}">Start workout</button><button class="ghost" onclick="${S.plan.length?`sure(this,()=>editSaved(${i}))`:`editSaved(${i})`}">Edit in New list</button><button class="ghost x" onclick="sure(this,()=>delList(${i}))">Delete</button></div></div>`).join('')
   :`<div class="card"><p>No saved lists yet. Build a list in “New list”, name it, and press Save list.</p><button onclick="go('search')">Find exercises</button></div>`);
 }
 function startSaved(i){
   const items=S.lists[i].items;
   W={title:S.lists[i].name,ex:items.map(p=>({n:p.n,sets:Array.from({length:p.s},()=>({r:p.r,w:last(p.n),d:false}))}))};
+  syncW();
   go('work');
 }
 function editSaved(i){
@@ -426,6 +429,7 @@ function last(n){
 }
 function start(){
   W={title:S.name||'Today’s workout',ex:S.plan.map(p=>({n:p.n,sets:Array.from({length:p.s},()=>({r:p.r,w:last(p.n),d:false}))}))};
+  syncW();
   go('work');
 }
 function vWork(){
@@ -440,13 +444,17 @@ function vWork(){
     ${info&&info.h?`<p class="how">${esc(info.h)}</p>`:''}
     ${mediaBlock(e.n)}
     <div class="set mute"><span></span><span>Reps</span><span>Weight (kg)</span><span></span></div>`+
-    e.sets.map((s,j)=>`<div class="set"><b>${j+1}</b><input type="number" inputmode="numeric" value="${s.r}" oninput="W.ex[${i}].sets[${j}].r=+this.value" aria-label="Reps"><input type="number" inputmode="decimal" value="${s.w}" oninput="W.ex[${i}].sets[${j}].w=this.value" aria-label="Weight in kilograms"><button class="${s.d?'done':''}" onclick="tick(${i},${j},this)" aria-label="Mark set done">✓</button></div>`).join('')+`</div>`;
+    e.sets.map((s,j)=>`<div class="set"><b>${j+1}</b><input type="number" inputmode="numeric" value="${s.r}" oninput="W.ex[${i}].sets[${j}].r=+this.value;syncW()" aria-label="Reps"><input type="number" inputmode="decimal" value="${s.w}" oninput="W.ex[${i}].sets[${j}].w=this.value;syncW()" aria-label="Weight in kilograms"><button class="${s.d?'done':''}" onclick="tick(${i},${j},this)" aria-label="Mark set done">✓</button></div>`).join('')+`</div>`;
   }).join('')+
   `<div class="card"><h3>Finish</h3><p class="mute">Log your body weight for today (optional).</p><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Body weight (kg)"><button style="width:100%;margin-top:10px;font-size:18px;padding:14px" onclick="finish()">Finish and save</button></div>
-  <button class="ghost" style="width:100%" onclick="W=null;skipRest();go('lists')">Cancel workout</button>`;
+  <button class="ghost x" style="width:100%" onclick="sure(this,cancelWork)">Cancel workout</button>`;
+}
+function cancelWork(){
+  W=null;syncW();skipRest();go('lists');
 }
 function tick(i,j,b){
   const s=W.ex[i].sets[j];s.d=!s.d;b.classList.toggle('done',s.d);
+  syncW();
   if(s.d)rest(S.rest);else skipRest();
 }
 let tm=null;
@@ -462,7 +470,7 @@ function finish(){
   if(!ex.length&&!bw){$('bw').placeholder='Tick at least one set first';$('bw').focus();return}
   const d=S.log[k]||(S.log[k]={ex:[]});
   d.ex=d.ex.concat(ex);if(bw)d.bw=bw;
-  save();W=null;skipRest();sel=k;cm=new Date();cm.setDate(1);go('cal');
+  W=null;S.active=null;save();skipRest();sel=k;cm=new Date();cm.setDate(1);go('cal');
 }
 
 /* ---------- Calendar ---------- */
@@ -497,13 +505,8 @@ function vCal(){
   <div class="card"><h3>Heaviest set per workout</h3>${names.length?`<select onchange="pick=this.value;vCal()" aria-label="Exercise">${names.map(n=>`<option ${n===pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(ep,'kg')}`:'<p class="mute">Finish a workout to start tracking.</p>'}</div>`;
 }
 
-/* Service Worker Registration for PWA */
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(reg => {
-    console.log('SW Registered', reg);
-  }).catch(err => {
-    console.error('SW Failed', err);
-  });
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
 draw();
