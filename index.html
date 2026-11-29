@@ -246,6 +246,34 @@ Chin-Up|Back, biceps|Pull-up bar|Underhand shoulder-width grip, pull your chin o
 Preacher Curl|Biceps|EZ bar, preacher bench|Arms resting on the pad, curl the bar up, lower slowly to nearly straight.
 Cable Curl|Biceps|Cable, straight or EZ bar|Elbows at your sides, curl the bar up against the cable tension, lower slowly.`.split('\n').map(l=>{const p=l.split('|');return{n:p[0],m:p[1],e:p[2],h:p[3]}});
 
+/* Verified @DeltaBolic YouTube Shorts IDs */
+const DELTABOLIC_YT={
+  'Dumbbell Pullover':'6yYVcIOAERY',
+  'Barbell Bench Press':'PTzUJkPrrDw',
+  'Dumbbell Fly':'hKe5WG-zZRM',
+  'Machine Incline Press':'oS2Uy3MAbgs',
+  'Incline Dumbbell Press':'oS2Uy3MAbgs',
+  'Bench Dips':'jkTKsIME3Go',
+  'Dumbbell Overhead Triceps Extension':'J565P8FzJXA',
+  'Triceps Pushdown':'-PqzEk57xiw',
+  'Back Squat':'tNUq6b5t11Q',
+  'Leg Press':'9xyPEpw6Vbs',
+  'Leg Extension':'Tae3aeJe5Ks',
+  'Leg Curl':'EnZZIaPCb8k',
+  'Machine Shoulder Press':'58VrYLydDPE',
+  'Dumbbell Side Lateral Raise':'lMYs7FY8os4',
+  'Face Pull':'ywQsaOTRjzM',
+  'Straight-Arm Pulldown':'hAMcfubonDc',
+  'Wide-Grip Lat Pulldown':'bNmvKpJSWKM',
+  'Lat Pulldown':'bNmvKpJSWKM',
+  'Chin-Up':'kLmFCtNDut4',
+  'Pull-Up':'g_cCyYK8my4',
+  'Seated Cable Row':'A8wjsMK2C7Q',
+  'Barbell Curl':'ez3YoWf62Eg',
+  'Preacher Curl':'WyAVZn6_PIY',
+  'Cable Curl':'CrbTqNOlFgE'
+};
+
 const imgSlug=n=>'images/'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
 
 let S={plan:[],log:{},custom:[],rest:60,lists:[],name:'',active:null,wu:true,wd:true,yt:{}};
@@ -290,7 +318,12 @@ let v=W?'work':'search',cur=[],cm=new Date(),sel=key(new Date()),pick='',q='';
 cm.setDate(1);
 const syncW=()=>{S.active=W;save()};
 
-/* Extract YouTube Video/Shorts ID from any YouTube URL or raw 11-char ID */
+function getVideo(name){
+  if(S.yt[name])return S.yt[name];
+  if(DELTABOLIC_YT[name])return {id:DELTABOLIC_YT[name],wide:false};
+  return null;
+}
+
 function parseYT(url){
   const m=String(url||'').match(/(?:shorts\/|youtu\.be\/|v=|\/embed\/|^)([A-Za-z0-9_-]{11})(?:[?&/#]|$)/);
   return m?m[1]:'';
@@ -298,12 +331,12 @@ function parseYT(url){
 
 function toggleYT(btn,name){
   const box=btn.parentElement.nextElementSibling;
-  const saved=S.yt[name];
+  const vid=getVideo(name);
   if(box.innerHTML){
     box.innerHTML='';
-    btn.textContent=saved?'▶ Play Short':'▶ Set Short';
-  }else if(saved){
-    box.innerHTML=`<div class="yt-wrap${saved.wide?' wide':''}"><iframe src="https://www.youtube.com/embed/${saved.id}?autoplay=1&rel=0" title="${esc(name)} form video" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
+    btn.textContent='▶ @DeltaBolic Short';
+  }else if(vid){
+    box.innerHTML=`<div class="yt-wrap${vid.wide?' wide':''}"><iframe src="https://www.youtube.com/embed/${vid.id}?autoplay=1&rel=0" title="${esc(name)} form video" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
     btn.textContent='✕ Close video';
   }else{
     openSetYT(btn,name);
@@ -314,9 +347,9 @@ function openSetYT(btn,name){
   const box=btn.parentElement.nextElementSibling;
   const safeName=esc(name).replace(/'/g,"\\'");
   box.innerHTML=`<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--in)">
-    <p class="mute" style="margin:0 0 8px">1. Tap <b>@DeltaBolic ↗</b> above, copy the Short link, and paste it here to embed it permanently:</p>
+    <p class="mute" style="margin:0 0 8px">Paste a YouTube Short or video link for <b>${esc(name)}</b>:</p>
     <div class="row">
-      <input type="url" placeholder="Paste YouTube Short or video link…" aria-label="YouTube link">
+      <input type="url" placeholder="https://youtube.com/shorts/…" aria-label="YouTube link">
       <button type="button" class="small" onclick="saveYT(this,'${safeName}')" style="white-space:nowrap">Save</button>
     </div>
   </div>`;
@@ -334,14 +367,14 @@ function saveYT(saveBtn,name){
 }
 
 function mediaBlock(name){
-  const saved=S.yt[name];
+  const vid=getVideo(name);
   const deltaUrl='https://www.youtube.com/@DeltaBolic/search?query='+encodeURIComponent(name);
   const allYtUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise form shorts');
   const safeName=esc(name).replace(/'/g,"\\'");
   return `<img class="ex-img" src="${imgSlug(name)}" alt="${esc(name)} form & equipment" loading="lazy" onerror="this.style.display='none'">
   <div class="media-bar">
-    ${saved
-      ?`<button type="button" class="small" onclick="toggleYT(this,'${safeName}')">▶ Play Short</button><button type="button" class="ghost small" onclick="openSetYT(this,'${safeName}')">✎ Link</button>`
+    ${vid
+      ?`<button type="button" class="small" onclick="toggleYT(this,'${safeName}')">▶ @DeltaBolic Short</button><button type="button" class="ghost small" onclick="openSetYT(this,'${safeName}')">✎ Link</button>`
       :`<a class="link" href="${deltaUrl}" target="_blank" rel="noopener">▶ @DeltaBolic ↗</a><a class="link" href="${allYtUrl}" target="_blank" rel="noopener">All YouTube ↗</a><button type="button" class="ghost small" onclick="openSetYT(this,'${safeName}')">+ Embed link</button>`
     }
   </div>
