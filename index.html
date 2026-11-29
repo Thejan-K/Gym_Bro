@@ -190,8 +190,8 @@ svg circle{fill:var(--g3)}
 /* Media & Shorts Miniplayer Styles */
 .ex-img{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#fff;margin-top:10px;border:1px solid var(--line);display:block}
 .yt-wrap{position:relative;width:100%;max-width:300px;margin:10px auto 0;aspect-ratio:9/16;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:#000}
+.yt-wrap.wide{max-width:100%;aspect-ratio:16/9}
 .yt-wrap iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
-.yt-note{font-size:12px;color:var(--mute);margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .media-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .num-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:7px;background:var(--c,var(--g1));color:#0A0A0B;font:700 15px "Barlow Condensed",system-ui,sans-serif;margin-right:7px;vertical-align:middle}
 .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -248,10 +248,11 @@ Cable Curl|Biceps|Cable, straight or EZ bar|Elbows at your sides, curl the bar u
 
 const imgSlug=n=>'images/'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
 
-let S={plan:[],log:{},custom:[],rest:60,lists:[],name:'',active:null,wu:true,wd:true};
+let S={plan:[],log:{},custom:[],rest:60,lists:[],name:'',active:null,wu:true,wd:true,yt:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('ironlog')||'{}'))}catch(e){}
 if(S.wu===undefined)S.wu=true;
 if(S.wd===undefined)S.wd=true;
+if(!S.yt)S.yt={};
 const save=()=>{try{localStorage.setItem('ironlog',JSON.stringify(S))}catch(e){}};
 
 if(!S.seeded){
@@ -266,7 +267,6 @@ if(!S.seeded){
   save();
 }
 
-/* Ensure all existing saved lists include Warm-up and Warm-down flags */
 let migrated=false;
 S.lists.forEach(l=>{
   if(l.wu===undefined){l.wu=true;migrated=true}
@@ -290,31 +290,60 @@ let v=W?'work':'search',cur=[],cm=new Date(),sel=key(new Date()),pick='',q='';
 cm.setDate(1);
 const syncW=()=>{S.active=W;save()};
 
-/* Toggle In-App @DeltaBolic YouTube Shorts Miniplayer */
+/* Extract YouTube Video/Shorts ID from any YouTube URL or raw 11-char ID */
+function parseYT(url){
+  const m=String(url||'').match(/(?:shorts\/|youtu\.be\/|v=|\/embed\/|^)([A-Za-z0-9_-]{11})(?:[?&/#]|$)/);
+  return m?m[1]:'';
+}
+
 function toggleYT(btn,name){
   const box=btn.parentElement.nextElementSibling;
+  const saved=S.yt[name];
   if(box.innerHTML){
     box.innerHTML='';
-    btn.textContent='▶ @DeltaBolic Short';
-  }else{
-    const deltaQuery=encodeURIComponent('DeltaBolic '+name+' shorts');
-    const deltaShortsUrl='https://www.youtube.com/@DeltaBolic/search?query='+encodeURIComponent(name);
-    const fallbackUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise form shorts');
-    const embedSrc=`https://www.youtube-nocookie.com/embed?listType=search&list=${deltaQuery}&autoplay=1&rel=0`;
-    box.innerHTML=`<div class="yt-wrap"><iframe src="${embedSrc}" title="@DeltaBolic ${esc(name)} form short" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
-    <div class="yt-note"><span>Showing @DeltaBolic first. Not found?</span><div class="row"><a class="link" href="${deltaShortsUrl}" target="_blank" rel="noopener">@DeltaBolic ↗</a><a class="link" href="${fallbackUrl}" target="_blank" rel="noopener">Other channels ↗</a></div></div>`;
+    btn.textContent=saved?'▶ Play Short':'▶ Set Short';
+  }else if(saved){
+    box.innerHTML=`<div class="yt-wrap${saved.wide?' wide':''}"><iframe src="https://www.youtube.com/embed/${saved.id}?autoplay=1&rel=0" title="${esc(name)} form video" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`;
     btn.textContent='✕ Close video';
+  }else{
+    openSetYT(btn,name);
   }
 }
 
+function openSetYT(btn,name){
+  const box=btn.parentElement.nextElementSibling;
+  const safeName=esc(name).replace(/'/g,"\\'");
+  box.innerHTML=`<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--in)">
+    <p class="mute" style="margin:0 0 8px">1. Tap <b>@DeltaBolic ↗</b> above, copy the Short link, and paste it here to embed it permanently:</p>
+    <div class="row">
+      <input type="url" placeholder="Paste YouTube Short or video link…" aria-label="YouTube link">
+      <button type="button" class="small" onclick="saveYT(this,'${safeName}')" style="white-space:nowrap">Save</button>
+    </div>
+  </div>`;
+}
+
+function saveYT(saveBtn,name){
+  const box=saveBtn.closest('.yt-slot');
+  const inp=box.querySelector('input');
+  const raw=inp.value.trim();
+  const id=parseYT(raw);
+  if(!id){inp.value='';inp.placeholder='Invalid YouTube link';inp.focus();return}
+  S.yt[name]={id,wide:!raw.includes('/shorts/')};
+  save();
+  draw();
+}
+
 function mediaBlock(name){
+  const saved=S.yt[name];
   const deltaUrl='https://www.youtube.com/@DeltaBolic/search?query='+encodeURIComponent(name);
-  const imFallback='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(name+' exercise');
+  const allYtUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise form shorts');
+  const safeName=esc(name).replace(/'/g,"\\'");
   return `<img class="ex-img" src="${imgSlug(name)}" alt="${esc(name)} form & equipment" loading="lazy" onerror="this.style.display='none'">
   <div class="media-bar">
-    <button type="button" class="ghost small" onclick="toggleYT(this,'${esc(name).replace(/'/g,"\\'")}')">▶ @DeltaBolic Short</button>
-    <a class="link" href="${deltaUrl}" target="_blank" rel="noopener">Channel ↗</a>
-    <a class="link" href="${imFallback}" target="_blank" rel="noopener">More photos</a>
+    ${saved
+      ?`<button type="button" class="small" onclick="toggleYT(this,'${safeName}')">▶ Play Short</button><button type="button" class="ghost small" onclick="openSetYT(this,'${safeName}')">✎ Link</button>`
+      :`<a class="link" href="${deltaUrl}" target="_blank" rel="noopener">▶ @DeltaBolic ↗</a><a class="link" href="${allYtUrl}" target="_blank" rel="noopener">All YouTube ↗</a><button type="button" class="ghost small" onclick="openSetYT(this,'${safeName}')">+ Embed link</button>`
+    }
   </div>
   <div class="yt-slot"></div>`;
 }
