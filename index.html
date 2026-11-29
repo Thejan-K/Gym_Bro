@@ -187,13 +187,16 @@ svg polyline{stroke:var(--g1)}
 svg circle{fill:var(--g3)}
 .x{color:var(--bad)}
 
-/* Media & Miniplayer Styles */
+/* Media & Shorts Miniplayer Styles */
 .ex-img{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#fff;margin-top:10px;border:1px solid var(--line);display:block}
-.yt-wrap{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:10px;margin-top:10px;border:1px solid var(--line);background:#000}
+.yt-wrap{position:relative;width:100%;max-width:300px;margin:10px auto 0;aspect-ratio:9/16;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:#000}
 .yt-wrap iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
-.yt-note{font-size:12px;color:var(--mute);margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.yt-note{font-size:12px;color:var(--mute);margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .media-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .num-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:7px;background:var(--c,var(--g1));color:#0A0A0B;font:700 15px "Barlow Condensed",system-ui,sans-serif;margin-right:7px;vertical-align:middle}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.toggle-row:last-child{border-bottom:0;padding-bottom:0}
+.toggle-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--g1);cursor:pointer}
 </style>
 </head>
 <body>
@@ -243,53 +246,34 @@ Chin-Up|Back, biceps|Pull-up bar|Underhand shoulder-width grip, pull your chin o
 Preacher Curl|Biceps|EZ bar, preacher bench|Arms resting on the pad, curl the bar up, lower slowly to nearly straight.
 Cable Curl|Biceps|Cable, straight or EZ bar|Elbows at your sides, curl the bar up against the cable tension, lower slowly.`.split('\n').map(l=>{const p=l.split('|');return{n:p[0],m:p[1],e:p[2],h:p[3]}});
 
-/* Curated YouTube Form Tutorial IDs */
-const YT={
-  'Barbell Bench Press':'ysUTNll8JQ8',
-  'Incline Dumbbell Press':'hChjZQhX1Ls',
-  'Dumbbell Pullover':'tpLnfSQJ0gg',
-  'Dumbbell Fly':'_LwuS1PdbdM',
-  'Machine Incline Press':'5kyLUGVq_pk',
-  'Bench Dips':'iH16WFso6fo',
-  'Dumbbell Overhead Triceps Extension':'X-iV-cG8cYs',
-  'Triceps Pushdown':'_w-HpW70nSQ',
-  'Back Squat':'gcNh17Ckjgg',
-  'Leg Press':'B6rGDcfyPto',
-  'Leg Extension':'9nmAtebIwy8',
-  'Leg Curl':'ELOCsoDSmrg',
-  'Machine Shoulder Press':'uyh_FpHnKTY',
-  'Dumbbell Side Lateral Raise':'zvHC0BAJUTI',
-  'Face Pull':'eTCBSFlCJ_s',
-  'Seated Cable Row':'vwHG9Jfu4sw',
-  'Wide-Grip Lat Pulldown':'CAwf7n6Luuc',
-  'Straight-Arm Pulldown':'wcVDItawocI',
-  'Chin-Up':'brhRXlOhsAM',
-  'Barbell Curl':'kwG2ipFRgfo',
-  'Preacher Curl':'fIWP-FRFNU0',
-  'Cable Curl':'NFzTWp2qpiE',
-  'Pull-Up':'eGo4IYlbE5g',
-  'Lat Pulldown':'CAwf7n6Luuc',
-  'Barbell Row':'FWJR5Ve8bnQ',
-  'Deadlift':'op9kVnSso6Q',
-  'Overhead Press':'2yjwXTZQDDI',
-  'Hammer Curl':'zC3nLlEvin4',
-  'Skull Crusher':'d_KZxkY_0cM',
-  'Dips':'2z8JmcrW-As',
-  'Romanian Deadlift':'JCXUYuzwNrM',
-  'Walking Lunge':'L8fvypPrzzs',
-  'Standing Calf Raise':'gwLzBJYoWlI',
-  'Hip Thrust':'SEdqd1n0cvg',
-  'Plank':'ASdvN_XEl_c',
-  'Hanging Leg Raise':'hdng3Nm1x_E',
-  'Cable Crunch':'2fbujeH3F0E'
-};
-
 const imgSlug=n=>'images/'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
 
-let S={plan:[],log:{},custom:[],rest:60,lists:[],name:'',active:null};
+let S={plan:[],log:{},custom:[],rest:60,lists:[],name:'',active:null,wu:true,wd:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('ironlog')||'{}'))}catch(e){}
+if(S.wu===undefined)S.wu=true;
+if(S.wd===undefined)S.wd=true;
 const save=()=>{try{localStorage.setItem('ironlog',JSON.stringify(S))}catch(e){}};
-if(!S.seeded){S.seeded=1;[['Day 1: Chest & Triceps',[['Dumbbell Pullover',3,12],['Barbell Bench Press',4,10],['Dumbbell Fly',3,10],['Machine Incline Press',3,12],['Bench Dips',3,8],['Dumbbell Overhead Triceps Extension',3,10],['Triceps Pushdown',3,12]]],['Day 2: Legs & Shoulders',[['Back Squat',4,10],['Leg Press',3,12],['Leg Extension',3,12],['Leg Curl',4,8],['Machine Shoulder Press',4,10],['Dumbbell Side Lateral Raise',3,10],['Face Pull',3,12]]],['Day 3: Back & Biceps',[['Straight-Arm Pulldown',3,12],['Wide-Grip Lat Pulldown',4,10],['Chin-Up',4,6],['Seated Cable Row',3,12],['Barbell Curl',4,10],['Preacher Curl',3,10],['Cable Curl',3,12]]]].forEach(([name,a])=>{if(!S.lists.some(l=>l.name===name))S.lists.push({name,items:a.map(([n,s,r])=>({n,s,r}))})});save()}
+
+if(!S.seeded){
+  S.seeded=1;
+  [
+    ['Day 1: Chest & Triceps',[['Dumbbell Pullover',3,12],['Barbell Bench Press',4,10],['Dumbbell Fly',3,10],['Machine Incline Press',3,12],['Bench Dips',3,8],['Dumbbell Overhead Triceps Extension',3,10],['Triceps Pushdown',3,12]]],
+    ['Day 2: Legs & Shoulders',[['Back Squat',4,10],['Leg Press',3,12],['Leg Extension',3,12],['Leg Curl',4,8],['Machine Shoulder Press',4,10],['Dumbbell Side Lateral Raise',3,10],['Face Pull',3,12]]],
+    ['Day 3: Back & Biceps',[['Straight-Arm Pulldown',3,12],['Wide-Grip Lat Pulldown',4,10],['Chin-Up',4,6],['Seated Cable Row',3,12],['Barbell Curl',4,10],['Preacher Curl',3,10],['Cable Curl',3,12]]]
+  ].forEach(([name,a])=>{
+    if(!S.lists.some(l=>l.name===name))S.lists.push({name,wu:true,wd:true,items:a.map(([n,s,r])=>({n,s,r}))});
+  });
+  save();
+}
+
+/* Ensure all existing saved lists include Warm-up and Warm-down flags */
+let migrated=false;
+S.lists.forEach(l=>{
+  if(l.wu===undefined){l.wu=true;migrated=true}
+  if(l.wd===undefined){l.wd=true;migrated=true}
+});
+if(migrated)save();
+
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const all=()=>LIB.concat(S.custom);
@@ -306,30 +290,30 @@ let v=W?'work':'search',cur=[],cm=new Date(),sel=key(new Date()),pick='',q='';
 cm.setDate(1);
 const syncW=()=>{S.active=W;save()};
 
-/* Toggle In-App YouTube Miniplayer */
-function toggleYT(btn,vid,name){
+/* Toggle In-App @DeltaBolic YouTube Shorts Miniplayer */
+function toggleYT(btn,name){
   const box=btn.parentElement.nextElementSibling;
   if(box.innerHTML){
     box.innerHTML='';
-    btn.textContent='▶ Form video';
+    btn.textContent='▶ @DeltaBolic Short';
   }else{
-    const isFile=location.protocol==='file:';
-    const directUrl=vid?`https://www.youtube.com/watch?v=${vid}`:`https://www.youtube.com/results?search_query=${encodeURIComponent(name+' exercise form')}`;
-    const embedSrc=vid?`https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0`:`https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(name+' exercise form tutorial')}`;
-    box.innerHTML=`<div class="yt-wrap"><iframe src="${embedSrc}" title="${esc(name)} form tutorial" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
-    ${isFile?`<div class="yt-note"><span>If opened via local file://, YouTube blocks embeds.</span><a class="link" href="${directUrl}" target="_blank" rel="noopener">Open in YouTube ↗</a></div>`:''}`;
+    const deltaQuery=encodeURIComponent('DeltaBolic '+name+' shorts');
+    const deltaShortsUrl='https://www.youtube.com/@DeltaBolic/search?query='+encodeURIComponent(name);
+    const fallbackUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise form shorts');
+    const embedSrc=`https://www.youtube-nocookie.com/embed?listType=search&list=${deltaQuery}&autoplay=1&rel=0`;
+    box.innerHTML=`<div class="yt-wrap"><iframe src="${embedSrc}" title="@DeltaBolic ${esc(name)} form short" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+    <div class="yt-note"><span>Showing @DeltaBolic first. Not found?</span><div class="row"><a class="link" href="${deltaShortsUrl}" target="_blank" rel="noopener">@DeltaBolic ↗</a><a class="link" href="${fallbackUrl}" target="_blank" rel="noopener">Other channels ↗</a></div></div>`;
     btn.textContent='✕ Close video';
   }
 }
 
 function mediaBlock(name){
-  const vid=YT[name]||'';
-  const ytDirect=vid?`https://www.youtube.com/watch?v=${vid}`:'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise form');
+  const deltaUrl='https://www.youtube.com/@DeltaBolic/search?query='+encodeURIComponent(name);
   const imFallback='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(name+' exercise');
   return `<img class="ex-img" src="${imgSlug(name)}" alt="${esc(name)} form & equipment" loading="lazy" onerror="this.style.display='none'">
   <div class="media-bar">
-    <button type="button" class="ghost small" onclick="toggleYT(this,'${vid}','${esc(name).replace(/'/g,"\\'")}')">▶ Form video</button>
-    <a class="link" href="${ytDirect}" target="_blank" rel="noopener">YouTube ↗</a>
+    <button type="button" class="ghost small" onclick="toggleYT(this,'${esc(name).replace(/'/g,"\\'")}')">▶ @DeltaBolic Short</button>
+    <a class="link" href="${deltaUrl}" target="_blank" rel="noopener">Channel ↗</a>
     <a class="link" href="${imFallback}" target="_blank" rel="noopener">More photos</a>
   </div>
   <div class="yt-slot"></div>`;
@@ -383,6 +367,10 @@ function add(i){
 /* ---------- New List (Active Plan Tab) ---------- */
 function vPlan(){
   $('app').innerHTML=`<h1>New list</h1>`+(S.plan.length?
+    `<div class="card" style="--c:#FFB703">
+      <div class="toggle-row"><label for="chk-wu"><b>Include Warm-up</b><br><span class="mute">Start routine with time & calories burnt</span></label><input id="chk-wu" type="checkbox" ${S.wu?'checked':''} onchange="S.wu=this.checked;save()"></div>
+      <div class="toggle-row"><label for="chk-wd"><b>Include Warm-down</b><br><span class="mute">End routine with cooldown time & calories</span></label><input id="chk-wd" type="checkbox" ${S.wd?'checked':''} onchange="S.wd=this.checked;save()"></div>
+    </div>`+
     S.plan.map((p,i)=>`<div class="card" style="--c:${mc((find(p.n)||{}).m)}"><div class="row" style="justify-content:space-between"><h3><span class="num-badge">${i+1}</span>${esc(p.n)}</h3><button class="ghost small x" onclick="del(${i})">Remove</button></div>${mline(p.n)}
     <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" value="${p.r}" onchange="S.plan[${i}].r=+this.value||1;save()" aria-label="Reps"><span>reps ×</span><input type="number" inputmode="numeric" value="${p.s}" onchange="S.plan[${i}].s=+this.value||1;save()" aria-label="Sets"><span>sets</span></div></div>`).join('')+
     `<div class="card"><div class="row"><label for="rs" style="flex:1">Rest between sets (seconds)</label><input id="rs" style="width:90px" type="number" inputmode="numeric" value="${S.rest}" onchange="S.rest=+this.value||60;save()"></div></div>
@@ -397,25 +385,43 @@ function saveList(){
   const f=$('ln'),n=f.value.trim();
   if(!n){f.placeholder='Type a name first';f.focus();return}
   const items=JSON.parse(JSON.stringify(S.plan)),i=S.lists.findIndex(l=>l.name.toLowerCase()===n.toLowerCase());
-  if(i>=0)S.lists[i]={name:n,items};else S.lists.push({name:n,items});
+  const entry={name:n,items,wu:!!S.wu,wd:!!S.wd};
+  if(i>=0)S.lists[i]=entry;else S.lists.push(entry);
   S.name=n;save();go('lists');
 }
 
 /* ---------- Saved Lists Tab ---------- */
 function vLists(){
   $('app').innerHTML=`<h1>Saved lists</h1>`+(S.lists.length?
-    S.lists.map((l,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="mute">${l.items.length} exercise${l.items.length===1?'':'s'}</span></div><p class="mute" style="margin:6px 0 12px;line-height:1.55">${l.items.map((p,idx)=>`<b>${idx+1}.</b> ${esc(p.n)} (${p.r}×${p.s})`).join('<br>')}</p><div class="row" style="flex-wrap:wrap"><button onclick="${W?`sure(this,()=>startSaved(${i}))`:`startSaved(${i})`}">Start workout</button><button class="ghost" onclick="${S.plan.length?`sure(this,()=>editSaved(${i}))`:`editSaved(${i})`}">Edit in New list</button><button class="ghost x" onclick="sure(this,()=>delList(${i}))">Delete</button></div></div>`).join('')
+    S.lists.map((l,i)=>{
+      const tags=(l.wu?'<span class="chip" style="border-color:#FFB703;color:var(--ink)">+ Warm-up</span>':'')+(l.wd?'<span class="chip" style="border-color:#FFB703;color:var(--ink)">+ Warm-down</span>':'');
+      return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="mute">${l.items.length} exercise${l.items.length===1?'':'s'}</span></div>
+      ${tags?`<div style="margin-top:4px">${tags}</div>`:''}
+      <p class="mute" style="margin:8px 0 12px;line-height:1.55">${l.items.map((p,idx)=>`<b>${idx+1}.</b> ${esc(p.n)} (${p.r}×${p.s})`).join('<br>')}</p>
+      <div class="row" style="flex-wrap:wrap"><button onclick="${W?`sure(this,()=>startSaved(${i}))`:`startSaved(${i})`}">Start workout</button><button class="ghost" onclick="${S.plan.length?`sure(this,()=>editSaved(${i}))`:`editSaved(${i})`}">Edit in New list</button><button class="ghost x" onclick="sure(this,()=>delList(${i}))">Delete</button></div></div>`;
+    }).join('')
   :`<div class="card"><p>No saved lists yet. Build a list in “New list”, name it, and press Save list.</p><button onclick="go('search')">Find exercises</button></div>`);
 }
+function buildSession(title,items,hasWu,hasWd){
+  return {
+    title,
+    wu:hasWu?{mins:10,cal:'',d:false}:null,
+    wd:hasWd?{mins:5,cal:'',d:false}:null,
+    ex:items.map(p=>({n:p.n,sets:Array.from({length:p.s},()=>({r:p.r,w:last(p.n),d:false}))}))
+  };
+}
 function startSaved(i){
-  const items=S.lists[i].items;
-  W={title:S.lists[i].name,ex:items.map(p=>({n:p.n,sets:Array.from({length:p.s},()=>({r:p.r,w:last(p.n),d:false}))}))};
+  const l=S.lists[i];
+  W=buildSession(l.name,l.items,l.wu!==false,l.wd!==false);
   syncW();
   go('work');
 }
 function editSaved(i){
-  S.plan=JSON.parse(JSON.stringify(S.lists[i].items));
-  S.name=S.lists[i].name;
+  const l=S.lists[i];
+  S.plan=JSON.parse(JSON.stringify(l.items));
+  S.name=l.name;
+  S.wu=l.wu!==false;
+  S.wd=l.wd!==false;
   save();
   go('plan');
 }
@@ -428,13 +434,26 @@ function last(n){
   return '';
 }
 function start(){
-  W={title:S.name||'Today’s workout',ex:S.plan.map(p=>({n:p.n,sets:Array.from({length:p.s},()=>({r:p.r,w:last(p.n),d:false}))}))};
+  W=buildSession(S.name||'Today’s workout',S.plan,!!S.wu,!!S.wd);
   syncW();
   go('work');
 }
+function cardioCard(label,keyName,obj){
+  return `<div class="card" style="--c:#FFB703">
+    <div class="row" style="justify-content:space-between"><h3>${label}</h3><span class="chip">Cardio / Mobility</span></div>
+    <div class="set mute" style="grid-template-columns:1fr 1fr 48px"><span>Time (min)</span><span>Calories burnt</span><span></span></div>
+    <div class="set" style="grid-template-columns:1fr 1fr 48px">
+      <input type="number" inputmode="numeric" value="${obj.mins}" placeholder="10" oninput="W.${keyName}.mins=this.value;syncW()" aria-label="${label} minutes">
+      <input type="number" inputmode="numeric" value="${obj.cal}" placeholder="kcal" oninput="W.${keyName}.cal=this.value;syncW()" aria-label="${label} calories">
+      <button class="${obj.d?'done':''}" onclick="W.${keyName}.d=!W.${keyName}.d;this.classList.toggle('done',W.${keyName}.d);syncW()" aria-label="Mark ${label} done">✓</button>
+    </div>
+  </div>`;
+}
 function vWork(){
   if(!W){$('app').innerHTML=`<h1>Workout</h1><div class="card"><p>No workout running. Build a new list or start one of your saved lists.</p><div class="row"><button onclick="go('lists')">Saved lists</button><button class="ghost" onclick="go('plan')">New list</button></div></div>`;return}
-  $('app').innerHTML=`<h1>${esc(W.title||'Today’s workout')}</h1>`+W.ex.map((e,i)=>{
+  $('app').innerHTML=`<h1>${esc(W.title||'Today’s workout')}</h1>`+
+  (W.wu?cardioCard('Warm-up session','wu',W.wu):'')+
+  W.ex.map((e,i)=>{
     const info=find(e.n);
     return `<div class="card" style="--c:${mc((info||{}).m)}">
     <div class="row" style="justify-content:space-between;align-items:flex-start">
@@ -446,6 +465,7 @@ function vWork(){
     <div class="set mute"><span></span><span>Reps</span><span>Weight (kg)</span><span></span></div>`+
     e.sets.map((s,j)=>`<div class="set"><b>${j+1}</b><input type="number" inputmode="numeric" value="${s.r}" oninput="W.ex[${i}].sets[${j}].r=+this.value;syncW()" aria-label="Reps"><input type="number" inputmode="decimal" value="${s.w}" oninput="W.ex[${i}].sets[${j}].w=this.value;syncW()" aria-label="Weight in kilograms"><button class="${s.d?'done':''}" onclick="tick(${i},${j},this)" aria-label="Mark set done">✓</button></div>`).join('')+`</div>`;
   }).join('')+
+  (W.wd?cardioCard('Warm-down session','wd',W.wd):'')+
   `<div class="card"><h3>Finish</h3><p class="mute">Log your body weight for today (optional).</p><input id="bw" type="number" inputmode="decimal" step="0.1" placeholder="Body weight (kg)"><button style="width:100%;margin-top:10px;font-size:18px;padding:14px" onclick="finish()">Finish and save</button></div>
   <button class="ghost x" style="width:100%" onclick="sure(this,cancelWork)">Cancel workout</button>`;
 }
@@ -467,9 +487,14 @@ function skipRest(){clearInterval(tm);$('rest').style.display='none'}
 function finish(){
   const k=key(new Date()),bw=parseFloat($('bw').value);
   const ex=W.ex.map(e=>({n:e.n,sets:e.sets.filter(s=>s.d).map(s=>({r:s.r,w:parseFloat(s.w)||0}))})).filter(e=>e.sets.length);
-  if(!ex.length&&!bw){$('bw').placeholder='Tick at least one set first';$('bw').focus();return}
+  const hasWu=W.wu&&W.wu.d;
+  const hasWd=W.wd&&W.wd.d;
+  if(!ex.length&&!bw&&!hasWu&&!hasWd){$('bw').placeholder='Tick at least one set or session first';$('bw').focus();return}
   const d=S.log[k]||(S.log[k]={ex:[]});
-  d.ex=d.ex.concat(ex);if(bw)d.bw=bw;
+  d.ex=d.ex.concat(ex);
+  if(bw)d.bw=bw;
+  if(hasWu)d.wu={mins:parseFloat(W.wu.mins)||0,cal:parseFloat(W.wu.cal)||0};
+  if(hasWd)d.wd={mins:parseFloat(W.wd.mins)||0,cal:parseFloat(W.wd.cal)||0};
   W=null;S.active=null;save();skipRest();sel=k;cm=new Date();cm.setDate(1);go('cal');
 }
 
@@ -488,8 +513,13 @@ function vCal(){
   const y=cm.getFullYear(),m=cm.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),tk=key(new Date());
   let cells='';for(let i=0;i<off;i++)cells+='<i></i>';
   let cnt=0;
-  for(let d=1;d<=days;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),has=S.log[k]&&S.log[k].ex.length;if(has)cnt++;
-    cells+=`<button class="${has?'has ':''}${k===tk?'today ':''}${k===sel?'sel':''}" onclick="sel='${k}';vCal()">${d}</button>`}
+  for(let d=1;d<=days;d++){
+    const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const L=S.log[k];
+    const has=L&&(L.ex.length||L.wu||L.wd);
+    if(has)cnt++;
+    cells+=`<button class="${has?'has ':''}${k===tk?'today ':''}${k===sel?'sel':''}" onclick="sel='${k}';vCal()">${d}</button>`
+  }
   const D=S.log[sel],dd=new Date(sel+'T00:00:00');
   const bwp=Object.keys(S.log).sort().filter(k=>S.log[k].bw).map(k=>({x:k.slice(5),y:S.log[k].bw}));
   const names=[...new Set(Object.values(S.log).flatMap(d=>d.ex.map(e=>e.n)))];
@@ -500,7 +530,12 @@ function vCal(){
   <div class="cal">${['M','T','W','T','F','S','S'].map(d=>`<span>${d}</span>`).join('')}${cells}</div>
   <p class="mute" style="margin-bottom:0">${cnt} workout day${cnt===1?'':'s'} this month</p></div>
   <div class="card"><h3>${dd.toLocaleDateString('en',{weekday:'long',day:'numeric',month:'short'})}</h3>
-  ${D?D.ex.map(e=>`<p style="margin:8px 0 2px"><b>${esc(e.n)}</b></p>${e.sets.map(s=>`<span class="chip">${s.r} × ${s.w?s.w+' kg':'bodyweight'}</span>`).join('')}`).join('')+(D.bw?`<p style="margin-bottom:0">Body weight: <b>${D.bw} kg</b></p>`:''):'<p class="mute" style="margin-bottom:0">No workout logged on this day.</p>'}</div>
+  ${D?(
+    (D.wu?`<p style="margin:8px 0 2px"><b>Warm-up</b></p><span class="chip">${D.wu.mins} min</span><span class="chip">${D.wu.cal} kcal</span>`:'')+
+    D.ex.map(e=>`<p style="margin:8px 0 2px"><b>${esc(e.n)}</b></p>${e.sets.map(s=>`<span class="chip">${s.r} × ${s.w?s.w+' kg':'bodyweight'}</span>`).join('')}`).join('')+
+    (D.wd?`<p style="margin:8px 0 2px"><b>Warm-down</b></p><span class="chip">${D.wd.mins} min</span><span class="chip">${D.wd.cal} kcal</span>`:'')+
+    (D.bw?`<p style="margin-bottom:0">Body weight: <b>${D.bw} kg</b></p>`:'')
+  ):'<p class="mute" style="margin-bottom:0">No workout logged on this day.</p>'}</div>
   <h2>Progress</h2><div class="card"><h3>Body weight</h3>${chart(bwp,'kg')}</div>
   <div class="card"><h3>Heaviest set per workout</h3>${names.length?`<select onchange="pick=this.value;vCal()" aria-label="Exercise">${names.map(n=>`<option ${n===pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(ep,'kg')}`:'<p class="mute">Finish a workout to start tracking.</p>'}</div>`;
 }
