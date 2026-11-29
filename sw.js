@@ -1,4 +1,4 @@
-const CACHE = 'gym-bro-v2';
+const CACHE = 'gym-bro-v3';
 
 self.addEventListener('install', e => {
   e.waitUntil(
